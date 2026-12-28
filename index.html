@@ -172,6 +172,41 @@ tr.row-new-product .status-badge{background:#fecaca;color:#991b1b;border:1px sol
 #dashboardContent{opacity:1;transition:opacity .3s}
 #dashboardContent.hidden{opacity:0;pointer-events:none}
 #filterDate option.overdue{color:#dc2626;}
+/* ===== SHARE / EXPORT MODAL ===== */
+.share-overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;justify-content:center;align-items:center;z-index:10002;padding:16px;box-sizing:border-box}
+.share-overlay.show{display:flex}
+.share-box{background:#fff;border-radius:14px;width:100%;max-width:390px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+.share-header{padding:16px 18px 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.share-header h3{margin:0;font-size:16px;color:#0f172a}
+.share-sub{font-size:12px;color:#64748b;margin-top:4px;line-height:1.5;word-break:break-all}
+.share-close{background:none;border:none;font-size:22px;line-height:1;color:#94a3b8;cursor:pointer;padding:0 2px}
+.share-close:hover{color:#475569}
+.share-body{padding:4px 18px 8px;display:flex;flex-direction:column;gap:10px}
+.share-opt{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;cursor:pointer;text-align:left;transition:all .15s;font-family:inherit}
+.share-opt:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.share-opt:active{transform:translateY(0)}
+.share-opt .ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;flex:0 0 auto}
+.share-opt .txt{flex:1;min-width:0}
+.share-opt .t{display:block;font-size:14px;font-weight:600;color:#1e293b}
+.share-opt .d{display:block;font-size:12px;color:#94a3b8;margin-top:2px;line-height:1.4}
+.share-opt.wechat{border-color:#bbf7d0}
+.share-opt.wechat .ico{background:#07c160}
+.share-opt.wechat:hover{background:#f0fdf4}
+.share-opt.dingtalk{border-color:#bfdbfe}
+.share-opt.dingtalk .ico{background:#1677ff}
+.share-opt.dingtalk:hover{background:#eff6ff}
+.share-opt.local .ico{background:#64748b}
+.share-opt.local:hover{background:#f8fafc}
+.share-note{font-size:12px;color:#94a3b8;line-height:1.6;padding:4px 18px 12px}
+.share-note.warn{color:#b45309;background:#fffbeb;margin:4px 18px 12px;padding:8px 10px;border-radius:8px;border:1px solid #fde68a}
+.share-cancel{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;border-radius:10px;padding:10px;font-size:14px;cursor:pointer;margin:0 18px 16px;width:calc(100% - 36px);font-family:inherit}
+.share-cancel:hover{background:#e2e8f0}
+.toast{position:fixed;left:50%;bottom:10%;transform:translateX(-50%);background:rgba(15,23,42,.9);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;z-index:10050;max-width:86vw;text-align:center;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}
+@media(max-width:768px){
+  .share-overlay{align-items:flex-end;padding:0}
+  .share-box{max-width:100%;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .share-opt{padding:13px 16px}
+}
 </style>
 </head>
 <body>
@@ -815,11 +850,48 @@ function updateNewProductNotice(rows) {
   }
 }
 
-function exportFiltered() {
-  if (!filteredData.length) {
-    alert('当前筛选无数据可导出');
-    return;
+// ========== 导出 / 分享 ==========
+var shareState = null;
+
+function isWeChatUA() { return /MicroMessenger/i.test(navigator.userAgent || ''); }
+function isDingTalkUA() { return /DingTalk/i.test(navigator.userAgent || ''); }
+function isMobileUA() { return /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent || ''); }
+
+function buildShareSummary() {
+  var parts = [];
+  var date = document.getElementById('filterDate').value;
+  var factory = document.getElementById('filterFactory').value;
+  var plan = document.getElementById('filterPlan').value.trim();
+  var msku = document.getElementById('filterMsku').value.trim();
+  var shop = document.getElementById('filterShopSku').value.trim();
+  if (date) parts.push('发货 ' + formatDate(date));
+  if (factory) parts.push('工厂 ' + factory);
+  if (plan) parts.push('计划 ' + plan);
+  if (msku) parts.push('主SKU ' + msku);
+  if (shop) parts.push('店铺SKU ' + shop);
+  if (onlyNewProduct) parts.push('仅看新品');
+  var factories = {}, newSku = {};
+  filteredData.forEach(function(d) {
+    var fc = String(d['工厂代码'] || '').trim();
+    if (fc) factories[fc] = true;
+    if (isNewProductRow(d)) {
+      var s = String(d['主sku'] || '').trim();
+      if (s) newSku[s] = true;
+    }
+  });
+  var fl = Object.keys(factories).sort().join('、') || '-';
+  var lines = [];
+  lines.push('【直发质检任务】' + (parts.length ? parts.join('；') : '全部'));
+  lines.push('共 ' + filteredData.length + ' 条记录 ｜ 工厂：' + fl + ' ｜ 新品未建档 SKU：' + Object.keys(newSku).length + ' 个');
+  var lu = document.getElementById('lastUpdate');
+  if (lu && lu.textContent) {
+    var t = lu.textContent.split('|')[0].replace(/^\s*数据更新时间\s*[:：]\s*/, '数据更新：').trim();
+    if (t && t !== '--') lines.push(t);
   }
+  return lines.join('\n');
+}
+
+function buildExportPayload() {
   var cols = ['主sku', '计划编号', '工厂代码', '店铺SKU', '箱序', '包裹数', '总只数', '质检状态', '发货时间', '计划名称'];
   var labels = ['主SKU', '计划编号', '工厂代码', '店铺SKU', '箱序', '包裹数', '总只数', '质检状态', '发货时间', '计划名称'];
   var aoa = [labels];
@@ -833,26 +905,180 @@ function exportFiltered() {
   var now = new Date();
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   var stamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '_' + pad(now.getHours()) + pad(now.getMinutes());
-  if (window.XLSX && XLSX.utils && XLSX.writeFile) {
+  var blob, filename;
+  if (window.XLSX && XLSX.utils && XLSX.write) {
     var ws = XLSX.utils.aoa_to_sheet(aoa);
     ws['!cols'] = [{wch:16},{wch:18},{wch:8},{wch:20},{wch:12},{wch:8},{wch:8},{wch:10},{wch:12},{wch:40}];
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, '直发质检任务');
-    XLSX.writeFile(wb, '直发质检任务_' + stamp + '.xlsx');
+    var out = XLSX.write(wb, {bookType: 'xlsx', type: 'array'});
+    blob = new Blob([out], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    filename = '直发质检任务_' + stamp + '.xlsx';
   } else {
     var csv = aoa.map(function(r) {
       return r.map(function(c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
     }).join('\r\n');
-    var blob = new Blob(['\ufeff' + csv], {type: 'text/csv;charset=utf-8;'});
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = '直发质检任务_' + stamp + '.csv';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(a.href);
+    blob = new Blob(['\ufeff' + csv], {type: 'text/csv;charset=utf-8;'});
+    filename = '直发质检任务_' + stamp + '.csv';
+  }
+  var payload = {blob: blob, filename: filename, summary: buildShareSummary(), file: null};
+  try {
+    if (typeof File !== 'undefined') payload.file = new File([blob], filename, {type: blob.type});
+  } catch (e) { payload.file = null; }
+  return payload;
+}
+
+function exportFiltered() {
+  if (!filteredData.length) {
+    alert('当前筛选无数据可导出');
+    return;
+  }
+  shareState = buildExportPayload();
+  var sub = document.getElementById('shareSub');
+  sub.textContent = shareState.filename + ' · 共 ' + filteredData.length + ' 条';
+  var note = document.getElementById('shareNote');
+  var localDesc = document.getElementById('shareLocalDesc');
+  var canPicker = !!window.showSaveFilePicker;
+  var mobile = isMobileUA();
+  localDesc.textContent = canPicker ? '选择保存位置与文件名后导出' : (mobile ? '保存到手机「文件/下载」目录' : '保存到浏览器下载目录');
+  note.className = 'share-note';
+  if (isWeChatUA()) {
+    note.className = 'share-note warn';
+    note.textContent = '当前在微信内置浏览器中，无法直接调起分享；请点右上角「···」选择「在浏览器打开」后再使用分享。导出到本地可先行保存文件。';
+  } else if (isDingTalkUA() && mobile) {
+    note.textContent = '当前在钉钉内打开：点击「分享至钉钉」会调起系统分享面板，选择群或个人即可发送表格与摘要；也可导出到本地。';
+  } else if (mobile) {
+    note.textContent = '点击微信/钉钉会调起系统分享面板，选择对应的群或个人即可发送表格与摘要（微信内置浏览器请先在浏览器打开）。';
+  } else {
+    note.textContent = '电脑端浏览器无法直接发到微信/钉钉：点击后会保存文件并复制摘要，请打开微信/钉钉把文件拖入会话；手机端打开看板可一键调起系统分享。';
+  }
+  document.getElementById('shareOverlay').classList.add('show');
+}
+
+function closeShareDialog() {
+  var el = document.getElementById('shareOverlay');
+  if (el) el.classList.remove('show');
+}
+
+function copyText(text, silent) {
+  function fallback() {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (!ok && !silent) showToast('复制失败，请手动复制摘要');
+      return ok;
+    } catch (e) {
+      if (!silent) showToast('复制失败，请手动复制摘要');
+      return false;
+    }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).then(function() { return true; }).catch(function() { return fallback(); });
+  }
+  return Promise.resolve(fallback());
+}
+
+var toastTimer = null;
+function showToast(msg, duration) {
+  var old = document.getElementById('wbToast');
+  if (old && old.parentNode) old.parentNode.removeChild(old);
+  if (toastTimer) clearTimeout(toastTimer);
+  var el = document.createElement('div');
+  el.id = 'wbToast';
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  toastTimer = setTimeout(function() {
+    if (el.parentNode) el.parentNode.removeChild(el);
+  }, duration || 3400);
+}
+
+async function saveBlobToDisk(blob, filename) {
+  if (window.showSaveFilePicker) {
+    try {
+      var isCsv = /\.csv$/i.test(filename);
+      var types = isCsv
+        ? [{description: 'CSV 文件', accept: {'text/csv': ['.csv']}}]
+        : [{description: 'Excel 工作簿', accept: {'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx']}}];
+      var handle = await window.showSaveFilePicker({suggestedName: filename, types: types});
+      var w = await handle.createWritable();
+      await w.write(blob);
+      await w.close();
+      return {saved: true, named: true, name: handle.name || filename};
+    } catch (e) {
+      if (e && e.name === 'AbortError') return {saved: false, cancelled: true};
+    }
+  }
+  var a = document.createElement('a');
+  var url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function() { URL.revokeObjectURL(url); }, 5000);
+  return {saved: true, named: false, name: filename};
+}
+
+async function doSaveLocal() {
+  if (!shareState) return;
+  var r = await saveBlobToDisk(shareState.blob, shareState.filename);
+  if (r.cancelled) return;
+  if (r.named) {
+    showToast('已保存：' + r.name);
+    closeShareDialog();
+  } else {
+    showToast('已开始下载：' + shareState.filename);
+    closeShareDialog();
   }
 }
+
+async function doShare(target) {
+  if (!shareState) return;
+  var appName = target === 'wechat' ? '微信' : '钉钉';
+  var file = shareState.file;
+  if (isWeChatUA()) {
+    showToast('微信内置浏览器不支持直接分享，请点右上角「···」→ 在浏览器打开');
+    return;
+  }
+  var canFileShare = false;
+  try {
+    canFileShare = !!(file && navigator.share && navigator.canShare && navigator.canShare({files: [file]}));
+  } catch (e) { canFileShare = false; }
+  if (canFileShare) {
+    try { await copyText(shareState.summary, true); } catch (e) {}
+    try {
+      await navigator.share({files: [file], title: '直发质检任务', text: shareState.summary});
+      closeShareDialog();
+      showToast('已调起系统分享，请选择' + appName + '的群或个人');
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  // 桌面端 / 不支持文件分享：保存文件 + 复制摘要
+  try { await copyText(shareState.summary, true); } catch (e) {}
+  var r = await saveBlobToDisk(shareState.blob, shareState.filename);
+  if (r.cancelled) return;
+  closeShareDialog();
+  var tip = isMobileUA()
+    ? '当前浏览器不支持直接分享：文件已保存并复制摘要，请在' + appName + '中发送'
+    : '电脑端无法直接发送到' + appName + '：文件已保存并复制摘要，请拖入' + appName + '会话';
+  showToast(tip, 4600);
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeShareDialog();
+});
 
 function updateStats() {
   var data = filteredData.length ? filteredData : allData;
@@ -980,6 +1206,35 @@ init();
 </script>
 
 </div><!-- /dashboardContent -->
+
+<!-- 导出 / 分享弹层 -->
+<div class="share-overlay" id="shareOverlay" onclick="if(event.target===this)closeShareDialog()">
+  <div class="share-box" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="share-header">
+      <div>
+        <h3 id="shareTitle">导出 / 分享当前筛选</h3>
+        <div class="share-sub" id="shareSub"></div>
+      </div>
+      <button class="share-close" type="button" aria-label="关闭" onclick="closeShareDialog()">×</button>
+    </div>
+    <div class="share-body">
+      <button class="share-opt wechat" type="button" onclick="doShare('wechat')">
+        <span class="ico">微</span>
+        <span class="txt"><span class="t">分享至微信</span><span class="d">调起系统分享，选择微信群或好友</span></span>
+      </button>
+      <button class="share-opt dingtalk" type="button" onclick="doShare('dingtalk')">
+        <span class="ico">钉</span>
+        <span class="txt"><span class="t">分享至钉钉</span><span class="d">调起系统分享，选择钉钉群或个人</span></span>
+      </button>
+      <button class="share-opt local" type="button" onclick="doSaveLocal()">
+        <span class="ico">存</span>
+        <span class="txt"><span class="t">导出到本地</span><span class="d" id="shareLocalDesc">选择保存位置并导出表格文件</span></span>
+      </button>
+    </div>
+    <div class="share-note" id="shareNote"></div>
+    <button class="share-cancel" type="button" onclick="closeShareDialog()">取消</button>
+  </div>
+</div>
 
 
 </body></html>#
