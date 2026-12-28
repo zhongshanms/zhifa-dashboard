@@ -172,21 +172,6 @@ tr.row-new-product .status-badge{background:#fecaca;color:#991b1b;border:1px sol
 #dashboardContent{opacity:1;transition:opacity .3s}
 #dashboardContent.hidden{opacity:0;pointer-events:none}
 #filterDate option.overdue{color:#dc2626;}
-/* 移动端：表格转卡片 */
-@media(max-width:768px){
-  .table-wrap{max-height:none;overflow:visible}
-  table{min-width:0;width:100%}
-  thead{display:none}
-  tbody tr{display:block;border:1px solid #e2e8f0;border-radius:8px;margin:8px;padding:6px 10px;background:#fff}
-  tbody tr:hover{background:#fff}
-  tbody td{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border:none;padding:3px 0;width:auto!important;min-width:0!important;max-width:none!important;white-space:normal!important;text-align:right;word-break:break-word;overflow-wrap:anywhere}
-  tbody td::before{content:attr(data-label);font-weight:600;color:#64748b;flex:0 0 auto;text-align:left;white-space:nowrap}
-  tbody td.plan-name{max-width:none;overflow:visible;text-overflow:clip;white-space:normal}
-  tbody td[colspan]{display:block;text-align:center;padding:20px 0}
-  tbody td[colspan]::before{content:none}
-  tbody tr.row-new-product td{color:#dc2626}
-  .header .new-product-notice{white-space:normal}
-}
 </style>
 </head>
 <body>
