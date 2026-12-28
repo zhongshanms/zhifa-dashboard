@@ -26,7 +26,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",s
 #uploadInput{display:none}
 .last-update{font-size:12px;opacity:.7}
 .inspection-rate{font-size:13px;color:#86efac;margin-top:2px;display:inline-block}
-.header .new-product-notice{margin-top:6px;display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;padding:3px 12px;border-radius:999px;background:#fff5f5;color:#dc2626;border:1px solid #fca5a5;font-size:13px;font-weight:600;line-height:1.5;max-width:100%}
+.header .new-product-notice{margin-top:6px;display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;padding:3px 12px;border-radius:999px;background:#fff5f5;color:#dc2626;border:1px solid #fca5a5;font-size:13px;font-weight:600;line-height:1.5;max-width:100%;cursor:pointer;user-select:none;transition:background .15s,color .15s,border-color .15s}
+.header .new-product-notice:hover{background:#fee2e2}
+.header .new-product-notice.active{background:#dc2626;color:#fff;border-color:#dc2626}
 
 /* Stats */
 .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
@@ -53,21 +55,31 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",s
 .filter-group .dropdown-list li{padding:8px 10px;font-size:13px;cursor:pointer}
 .filter-group .dropdown-list li:hover{background:#eff6ff}
 .filter-group .dropdown-list li.active{background:#dbeafe;color:#1d4ed8}
-.btn-row{display:flex;gap:8px;margin-top:8px;align-items:center}
+.btn-row{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
 .btn-sm{padding:6px 14px;border-radius:6px;font-size:13px;cursor:pointer;border:none;transition:all .2s}
 .btn-reset{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
 .btn-reset:hover{background:#e2e8f0}
+.btn-export{background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd}
+.btn-export:hover{background:#bae6fd}
+.btn-new-only{background:#fff;color:#b91c1c;border:1px solid #fca5a5}
+.btn-new-only:hover{background:#fef2f2}
+.btn-new-only.active{background:#dc2626;color:#fff;border-color:#dc2626}
 .btn-apply{background:#3b82f6;color:#fff}
 .btn-apply:hover{background:#2563eb}
 .result-count{font-size:12px;color:#94a3b8;margin-left:auto}
 
 /* Table */
 .table-section{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,0.06);overflow:hidden}
-.table-wrap{overflow-x:auto}
+.table-wrap{overflow:auto;max-height:70vh}
 table{width:100%;border-collapse:collapse;font-size:13px;min-width:1100px}
 thead{background:#f8fafc}
-th{text-align:left;padding:5px 8px;font-weight:600;color:#475569;border-bottom:2px solid #e2e8f0;white-space:nowrap;font-size:12px}
+th{text-align:left;padding:5px 8px;font-weight:600;color:#475569;border-bottom:2px solid #e2e8f0;white-space:nowrap;font-size:12px;position:sticky;top:0;z-index:2;background:#f8fafc}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:#1e3a5f}
+th .sort-ind{display:inline-block;margin-left:3px;font-size:10px;color:#94a3b8;min-width:9px}
+th.sorted .sort-ind{color:#2563eb}
 td{padding:3px 8px;border-bottom:1px solid #f1f5f9;color:#334155;line-height:1.3}
+.plan-name{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 tbody tr:hover{background:#f8fafc}
 .status-badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600}
 .status-progress{background:#fef3c7;color:#b45309}
@@ -160,6 +172,21 @@ tr.row-new-product .status-badge{background:#fecaca;color:#991b1b;border:1px sol
 #dashboardContent{opacity:1;transition:opacity .3s}
 #dashboardContent.hidden{opacity:0;pointer-events:none}
 #filterDate option.overdue{color:#dc2626;}
+/* 移动端：表格转卡片 */
+@media(max-width:768px){
+  .table-wrap{max-height:none;overflow:visible}
+  table{min-width:0;width:100%}
+  thead{display:none}
+  tbody tr{display:block;border:1px solid #e2e8f0;border-radius:8px;margin:8px;padding:6px 10px;background:#fff}
+  tbody tr:hover{background:#fff}
+  tbody td{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border:none;padding:3px 0;width:auto!important;min-width:0!important;max-width:none!important;white-space:normal!important;text-align:right;word-break:break-word;overflow-wrap:anywhere}
+  tbody td::before{content:attr(data-label);font-weight:600;color:#64748b;flex:0 0 auto;text-align:left;white-space:nowrap}
+  tbody td.plan-name{max-width:none;overflow:visible;text-overflow:clip;white-space:normal}
+  tbody td[colspan]{display:block;text-align:center;padding:20px 0}
+  tbody td[colspan]::before{content:none}
+  tbody tr.row-new-product td{color:#dc2626}
+  .header .new-product-notice{white-space:normal}
+}
 </style>
 </head>
 <body>
@@ -190,7 +217,7 @@ tr.row-new-product .status-badge{background:#fecaca;color:#991b1b;border:1px sol
     <div>
       <h1>直发质检任务看板 <span class="inspection-rate" id="inspectionRate" style="display:none"></span></h1>
       <div class="last-update" id="lastUpdate">数据更新时间: --</div>
-      <div class="new-product-notice" id="newProductNotice" style="display:none"></div>
+      <div class="new-product-notice" id="newProductNotice" style="display:none" onclick="toggleNewProductOnly()" title="点击仅显示未建档新品"></div>
     </div>
     <div class="header-right">
       <div class="user-badge" id="userBadge">
@@ -252,6 +279,8 @@ tr.row-new-product .status-badge{background:#fecaca;color:#991b1b;border:1px sol
     </div>
     <div class="btn-row">
       <button class="btn-sm btn-reset" onclick="resetFilters()">重置筛选</button>
+      <button class="btn-sm btn-new-only" id="btnNewOnly" style="display:none" onclick="toggleNewProductOnly()">仅看新品</button>
+      <button class="btn-sm btn-export" onclick="exportFiltered()">导出当前筛选</button>
       <span class="result-count" id="resultCount">共 508 条记录</span>
     </div>
   </div>
@@ -261,9 +290,16 @@ tr.row-new-product .status-badge{background:#fecaca;color:#991b1b;border:1px sol
       <table>
         <thead>
           <tr>
-            <th>主SKU</th><th>计划编号</th><th>工厂代码</th><th>店铺SKU</th><th>箱序</th><th>包裹数</th><th>总只数</th>
-            <th>质检状态</th><th>发货时间</th>
-            <th>计划名称</th>
+            <th class="sortable" data-sort="主sku" onclick="sortBy('主sku')">主SKU<span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="计划编号" onclick="sortBy('计划编号')">计划编号<span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="工厂代码" onclick="sortBy('工厂代码')">工厂代码<span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="店铺SKU" onclick="sortBy('店铺SKU')">店铺SKU<span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="箱序" onclick="sortBy('箱序')">箱序<span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="包裹数" onclick="sortBy('包裹数')">包裹数<span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="总只数" onclick="sortBy('总只数')">总只数<span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="质检状态" onclick="sortBy('质检状态')">质检状态<span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="发货时间" onclick="sortBy('发货时间')">发货时间<span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="计划名称" onclick="sortBy('计划名称')">计划名称<span class="sort-ind"></span></th>
           </tr>
         </thead>
         <tbody id="tableBody"><tr><td>MS5033EC21D3</td><td>FBA19D8FCTTW</td><td>A</td><td>001~~007</td><td>42</td><td><span class="status-badge status-progress">进行中</span></td><td>1174</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US海运普船20260514-7X-工厂直发">A1US海运普船20260514-7X-工厂直发</td><td>MS5033EC21D3-3@A-GW</td></tr><tr><td>MS2091CB12</td><td>FBA19D8X7K8C</td><td>L</td><td>001~~001</td><td>0</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS2091CB12-1@A-GW</td></tr><tr><td>MS2091CB12</td><td>FBA19D8X7K8C</td><td>L</td><td>002~~007</td><td>0</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS2091CB12-4@A-GW</td></tr><tr><td>MS2091CB12</td><td>FBA19D8X7K8C</td><td>L</td><td>008~~032</td><td>0</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS2091CB12-6@A-GW</td></tr><tr><td>MS2091CB12</td><td>FBA19D8X7K8C</td><td>L</td><td>033~~038</td><td>0</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS2091CB12-8@A-GW</td></tr><tr><td>MS2091CB13</td><td>FBA19D8X7K8C</td><td>L</td><td>039~~039</td><td>0</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS2091CB13-1@A-GW</td></tr><tr><td>MS2091CB13</td><td>FBA19D8X7K8C</td><td>L</td><td>040~~041</td><td>0</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS2091CB13-4@A-GW</td></tr><tr><td>MS2091CB13</td><td>FBA19D8X7K8C</td><td>L</td><td>042~~050</td><td>0</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS2091CB13-6@A-GW</td></tr><tr><td>MS7812EC12</td><td>FBA19D8X7K8C</td><td>L</td><td>129~~129</td><td>18</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS7812EC12-2@C-GW</td></tr><tr><td>MS9122EC14</td><td>FBA19D8X7K8C</td><td>L</td><td>130~~137</td><td>144</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS9120EC14-3@A-GW</td></tr><tr><td>MS9122EC13</td><td>FBA19D8X7K8C</td><td>L</td><td>138~~145</td><td>144</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS9120GD13-3@A-GW</td></tr><tr><td>MS9122BK13</td><td>FBA19D8X7K8C</td><td>L</td><td>146~~146</td><td>16</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS9122BK13-2@A-GW</td></tr><tr><td>MS9122BK13</td><td>FBA19D8X7K8C</td><td>L</td><td>147~~150</td><td>72</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS9122BK13-3@A-GW</td></tr><tr><td>MS9122BK13</td><td>FBA19D8X7K8C</td><td>L</td><td>151~~158</td><td>96</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS9122BK13-6@B-GW</td></tr><tr><td>MS9122EC12</td><td>FBA19D8X7K8C</td><td>L</td><td>159~~162</td><td>64</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS9122EC12-1@B-GW</td></tr><tr><td>MS9122EC12</td><td>FBA19D8X7K8C</td><td>L</td><td>163~~169</td><td>112</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS9122EC12-4@B-GW</td></tr><tr><td>MS9122EC13</td><td>FBA19D8X7K8C</td><td>L</td><td>170~~171</td><td>32</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-171XAGL-工厂直发">A1US亚马逊快速20260514-171XAGL-工厂直发</td><td>MS9122EC13-1@B-GW</td></tr><tr><td>MS7813BK12</td><td>FBA19D8RSM7L</td><td>L</td><td>043~~043</td><td>18</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-181XAGL-工厂直发">A1US亚马逊快速20260514-181XAGL-工厂直发</td><td>MS7010BK12-2@A-GW</td></tr><tr><td>MS7813EC12</td><td>FBA19D8RSM7L</td><td>L</td><td>044~~044</td><td>20</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-181XAGL-工厂直发">A1US亚马逊快速20260514-181XAGL-工厂直发</td><td>MS7010GD12-1@A-GW</td></tr><tr><td>MS7813EC12</td><td>FBA19D8RSM7L</td><td>L</td><td>045~~046</td><td>36</td><td><span class="status-badge status-progress">进行中</span></td><td>1724</td><td>中山直发仓</td><td>2026-05-27</td><td>A1-US</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="A1US亚马逊快速20260514-181XAGL-工厂直发">A1US亚马逊快速20260514-181XAGL-工厂直发</td><td>MS7010GD12-3@A-GW</td></tr></tbody>
@@ -424,6 +460,9 @@ var filteredData = [];
 var currentPage = 1;
 var pageSize = 50;
 var pageTemplate = '';
+var onlyNewProduct = false;
+var sortKey = '';
+var sortDir = 1;
 
 // ========== INIT ==========
 var dataLoaded = false;
@@ -503,6 +542,7 @@ async function init() {
   applyFactoryRestriction();  // 先锁定受限账号的工厂筛选器
   buildFilterOptions();      // 再构建下拉选项（此时 DOM 已锁定，date 过滤必然正确）
   applyFilters();
+  updateSortIndicators();
   // 数据更新时间：优先用 data.json 里记录的真实一键更新时间，其次用 localStorage 缓存时间
   var displayTime = hasSaved ? savedTime : (dataUpdateTime || '--');
   document.getElementById('lastUpdate').textContent = '数据更新时间: ' + displayTime + ' | 总记录: ' + allData.length + ' | 工厂: ' + Object.keys(allData.reduce(function(m,d){m[d['工厂代码']]=1;return m;},{})).sort().join(',');
@@ -683,6 +723,10 @@ function createOption(value, text) {
   return o;
 }
 
+function isNewProductRow(d) {
+  return ((d['是否新品'] || '').indexOf('新品') !== -1);
+}
+
 function applyFilters() {
   // 强制执行工厂权限：受限账号始终只显示其绑定工厂数据
   if (currentFactoryLimit) {
@@ -694,7 +738,7 @@ function applyFilters() {
   var msku = document.getElementById('filterMsku').value.trim();
   var shopSku = document.getElementById('filterShopSku').value.trim();
 
-  filteredData = allData.filter(function(d) {
+  var baseFiltered = allData.filter(function(d) {
     if (factory && d['工厂代码'] !== factory) return false;
     if (date && d['发货时间'] !== date) return false;
     if (plan && d['计划编号'].toLowerCase().indexOf(plan.toLowerCase()) === -1) return false;
@@ -703,12 +747,55 @@ function applyFilters() {
     return true;
   });
 
+  filteredData = onlyNewProduct ? baseFiltered.filter(isNewProductRow) : baseFiltered.slice();
+  if (sortKey) filteredData.sort(compareRows);
+
   currentPage = 1;
   updateStats();
   renderTable();
   renderPagination();
   document.getElementById('resultCount').textContent = '共 ' + filteredData.length + ' 条记录';
-  updateNewProductNotice(filteredData);
+  updateNewProductNotice(baseFiltered);
+}
+
+function compareRows(a, b) {
+  var key = sortKey;
+  if (key === '总只数' || key === '包裹数') {
+    var na = parseFloat(a[key]), nb = parseFloat(b[key]);
+    na = isNaN(na) ? -1 : na;
+    nb = isNaN(nb) ? -1 : nb;
+    return (na - nb) * sortDir;
+  }
+  var sa = String(a[key] === undefined || a[key] === null ? '' : a[key]).trim();
+  var sb = String(b[key] === undefined || b[key] === null ? '' : b[key]).trim();
+  return sa.localeCompare(sb, 'zh-CN', {numeric: true, sensitivity: 'base'}) * sortDir;
+}
+
+function sortBy(key) {
+  if (sortKey === key) {
+    sortDir = -sortDir;
+  } else {
+    sortKey = key;
+    sortDir = 1;
+  }
+  applyFilters();
+  updateSortIndicators();
+}
+
+function updateSortIndicators() {
+  var ths = document.querySelectorAll('th.sortable');
+  for (var i = 0; i < ths.length; i++) {
+    var th = ths[i];
+    var ind = th.querySelector('.sort-ind');
+    var active = th.getAttribute('data-sort') === sortKey;
+    th.classList.toggle('sorted', active);
+    if (ind) ind.textContent = active ? (sortDir > 0 ? '▲' : '▼') : '';
+  }
+}
+
+function toggleNewProductOnly() {
+  onlyNewProduct = !onlyNewProduct;
+  applyFilters();
 }
 
 function updateNewProductNotice(rows) {
@@ -716,21 +803,70 @@ function updateNewProductNotice(rows) {
   if (!el) return;
   var msus = {}, factories = {};
   (rows || []).forEach(function(d) {
-    if ((d['是否新品'] || '').indexOf('新品') === -1) return;
+    if (!isNewProductRow(d)) return;
     var sku = String(d['主sku'] || '').trim();
     if (sku) msus[sku] = true;
     var fc = String(d['工厂代码'] || '').trim();
     if (fc) factories[fc] = true;
   });
   var mskuList = Object.keys(msus);
+  var btn = document.getElementById('btnNewOnly');
   if (mskuList.length === 0) {
     el.style.display = 'none';
     el.textContent = '';
+    el.classList.remove('active');
+  } else {
+    var factoryList = Object.keys(factories).sort();
+    var baseText = '新品MSKU：' + mskuList.length + ' 个 ｜ 所属工厂：' + (factoryList.length ? factoryList.join('、') : '-');
+    el.textContent = baseText + (onlyNewProduct ? '（仅看新品中，点击取消）' : '（点击仅看新品）');
+    el.style.display = '';
+    el.classList.toggle('active', onlyNewProduct);
+  }
+  if (btn) {
+    var show = mskuList.length > 0 || onlyNewProduct;
+    btn.style.display = show ? '' : 'none';
+    btn.classList.toggle('active', onlyNewProduct);
+    btn.textContent = onlyNewProduct ? '仅看新品 ✕' : '仅看新品';
+  }
+}
+
+function exportFiltered() {
+  if (!filteredData.length) {
+    alert('当前筛选无数据可导出');
     return;
   }
-  var factoryList = Object.keys(factories).sort();
-  el.textContent = '新品MSKU：' + mskuList.length + ' 个 ｜ 所属工厂：' + (factoryList.length ? factoryList.join('、') : '-');
-  el.style.display = '';
+  var cols = ['主sku', '计划编号', '工厂代码', '店铺SKU', '箱序', '包裹数', '总只数', '质检状态', '发货时间', '计划名称'];
+  var labels = ['主SKU', '计划编号', '工厂代码', '店铺SKU', '箱序', '包裹数', '总只数', '质检状态', '发货时间', '计划名称'];
+  var aoa = [labels];
+  filteredData.forEach(function(d) {
+    aoa.push(cols.map(function(k) {
+      if (k === '发货时间') return formatDate(d[k]);
+      var v = d[k];
+      return v === undefined || v === null ? '' : String(v);
+    }));
+  });
+  var now = new Date();
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  var stamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '_' + pad(now.getHours()) + pad(now.getMinutes());
+  if (window.XLSX && XLSX.utils && XLSX.writeFile) {
+    var ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{wch:16},{wch:18},{wch:8},{wch:20},{wch:12},{wch:8},{wch:8},{wch:10},{wch:12},{wch:40}];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '直发质检任务');
+    XLSX.writeFile(wb, '直发质检任务_' + stamp + '.xlsx');
+  } else {
+    var csv = aoa.map(function(r) {
+      return r.map(function(c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\r\n');
+    var blob = new Blob(['\ufeff' + csv], {type: 'text/csv;charset=utf-8;'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '直发质检任务_' + stamp + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  }
 }
 
 function updateStats() {
@@ -785,19 +921,19 @@ function renderTable() {
   tbody.innerHTML = page.map(function(d) {
     var statusBadge = (d['质检状态'] || '').trim();
     var statusClass = statusBadge === '进行中' ? 'status-progress' : 'status-notstart';
-    var isNewProduct = ((d['是否新品'] || '').indexOf('新品') !== -1);
+    var isNewProduct = isNewProductRow(d);
     var rowClass = isNewProduct ? ' class="row-new-product"' : '';
     return '<tr' + rowClass + '>' +
-      '<td>' + esc(d['主sku']) + '</td>' +
-      '<td>' + esc(d['计划编号']) + '</td>' +
-      '<td>' + esc(d['工厂代码']) + '</td>' +
-      '<td>' + esc(d['店铺SKU']) + '</td>' +
-      '<td>' + esc(d['箱序']) + '</td>' +
-      '<td>' + (d['包裹数'] !== undefined && d['包裹数'] !== '' ? d['包裹数'] : '') + '</td>' +
-      '<td>' + d['总只数'] + '</td>' +
-      '<td><span class="status-badge ' + statusClass + '">' + esc(statusBadge) + '</span></td>' +
-      '<td style="white-space:nowrap">' + formatDate(d['发货时间']) + '</td>' +
-      '<td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escAttr(d['计划名称']) + '">' + esc(d['计划名称']) + '</td>' +
+      '<td data-label="主SKU">' + esc(d['主sku']) + '</td>' +
+      '<td data-label="计划编号">' + esc(d['计划编号']) + '</td>' +
+      '<td data-label="工厂代码">' + esc(d['工厂代码']) + '</td>' +
+      '<td data-label="店铺SKU">' + esc(d['店铺SKU']) + '</td>' +
+      '<td data-label="箱序">' + esc(d['箱序']) + '</td>' +
+      '<td data-label="包裹数">' + (d['包裹数'] !== undefined && d['包裹数'] !== '' ? d['包裹数'] : '') + '</td>' +
+      '<td data-label="总只数">' + d['总只数'] + '</td>' +
+      '<td data-label="质检状态"><span class="status-badge ' + statusClass + '">' + esc(statusBadge) + '</span></td>' +
+      '<td data-label="发货时间" style="white-space:nowrap">' + formatDate(d['发货时间']) + '</td>' +
+      '<td data-label="计划名称" class="plan-name" title="' + escAttr(d['计划名称']) + '">' + esc(d['计划名称']) + '</td>' +
       '</tr>';
   }).join('');
 }
@@ -836,6 +972,7 @@ function resetFilters() {
   document.getElementById('filterPlan').value = '';
   document.getElementById('filterMsku').value = '';
   document.getElementById('filterShopSku').value = '';
+  onlyNewProduct = false;
   applyFilters();
 }
 
