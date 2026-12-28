@@ -941,6 +941,11 @@ function exportFiltered() {
     return;
   }
   shareState = buildExportPayload();
+  // 电脑端：不弹分享选项，直接导出（保存对话框默认定位到桌面）
+  if (!isMobileUA()) {
+    exportDesktopDefault();
+    return;
+  }
   var sub = document.getElementById('shareSub');
   sub.textContent = shareState.filename + ' · 共 ' + filteredData.length + ' 条';
   var note = document.getElementById('shareNote');
@@ -965,6 +970,17 @@ function exportFiltered() {
 function closeShareDialog() {
   var el = document.getElementById('shareOverlay');
   if (el) el.classList.remove('show');
+}
+
+async function exportDesktopDefault() {
+  if (!shareState) return;
+  var r = await saveBlobToDisk(shareState.blob, shareState.filename, {startIn: 'desktop'});
+  if (r.cancelled) return;
+  if (r.named) {
+    showToast('已保存：' + r.name);
+  } else {
+    showToast('已开始下载：' + shareState.filename + '（浏览器默认保存到下载目录）', 4200);
+  }
 }
 
 function copyText(text, silent) {
@@ -1009,14 +1025,16 @@ function showToast(msg, duration) {
   }, duration || 3400);
 }
 
-async function saveBlobToDisk(blob, filename) {
+async function saveBlobToDisk(blob, filename, opts) {
   if (window.showSaveFilePicker) {
     try {
       var isCsv = /\.csv$/i.test(filename);
       var types = isCsv
         ? [{description: 'CSV 文件', accept: {'text/csv': ['.csv']}}]
         : [{description: 'Excel 工作簿', accept: {'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx']}}];
-      var handle = await window.showSaveFilePicker({suggestedName: filename, types: types});
+      var pickerOpts = {suggestedName: filename, types: types};
+      if (opts && opts.startIn) pickerOpts.startIn = opts.startIn;
+      var handle = await window.showSaveFilePicker(pickerOpts);
       var w = await handle.createWritable();
       await w.write(blob);
       await w.close();
