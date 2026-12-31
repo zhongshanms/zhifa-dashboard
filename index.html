@@ -740,7 +740,17 @@ function buildFilterOptions() {
   var currDate = sd.value;
   sd.innerHTML = '<option value="">全部</option>';
   var today = new Date(); today.setHours(0, 0, 0, 0);
-  Object.keys(dates).sort().forEach(function(d) {
+  // 按与今天的距离由近到远排序（距离相同则日期较早在前）
+  var dateDistance = function(s) {
+    var p = String(s).split('-');
+    if (p.length !== 3) return Infinity;
+    return Math.abs(new Date(+p[0], +p[1] - 1, +p[2]).getTime() - today.getTime());
+  };
+  Object.keys(dates).sort(function(a, b) {
+    var diff = dateDistance(a) - dateDistance(b);
+    if (diff !== 0 && !isNaN(diff)) return diff;
+    return a < b ? -1 : (a > b ? 1 : 0);
+  }).forEach(function(d) {
     var label = formatDateWithWeekday(d) + '（待检 ' + (pendingByDate[d] || 0) + '）';
     var p = String(d).split('-');
     var overdue = p.length === 3 && new Date(+p[0], +p[1] - 1, +p[2]) <= today;
