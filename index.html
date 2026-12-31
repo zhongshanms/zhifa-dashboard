@@ -727,15 +727,23 @@ function buildFilterOptions() {
   }
   var dates = {}; baseForDate.forEach(function(d) { dates[d['发货时间']] = true; });
 
+  // 每个日期剩余待检 MSKU 行数（每行一个待检 MSKU；源表为未完成任务：未开始/进行中）
+  var pendingByDate = {};
+  baseForDate.forEach(function(d) {
+    var st = String(d['质检状态'] || '').trim();
+    if (st === '已完成' || st === '完成') return;
+    var k = d['发货时间'];
+    pendingByDate[k] = (pendingByDate[k] || 0) + 1;
+  });
+
   var sd = document.getElementById('filterDate');
   var currDate = sd.value;
   sd.innerHTML = '<option value="">全部</option>';
   var today = new Date(); today.setHours(0, 0, 0, 0);
   Object.keys(dates).sort().forEach(function(d) {
-    var label = formatDateWithWeekday(d);
+    var label = formatDateWithWeekday(d) + '（待检 ' + (pendingByDate[d] || 0) + '）';
     var p = String(d).split('-');
     var overdue = p.length === 3 && new Date(+p[0], +p[1] - 1, +p[2]) <= today;
-    if (overdue) label += ' 延期';
     var opt = createOption(d, label);
     if (overdue) opt.classList.add('overdue');
     sd.appendChild(opt);
