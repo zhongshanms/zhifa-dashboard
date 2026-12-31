@@ -984,10 +984,14 @@ async function exportDesktopDefault() {
   if (!shareState) return;
   var r = await saveBlobToDisk(shareState.blob, shareState.filename, {startIn: 'desktop'});
   if (r.cancelled) return;
+  if (r.empty) {
+    showToast('导出失败：未生成有效数据，请刷新页面后重试', 4600);
+    return;
+  }
   if (r.named) {
     showToast('已保存：' + r.name);
   } else {
-    showToast('已开始下载：' + shareState.filename + '（浏览器默认保存到下载目录）', 4200);
+    showToast('已开始下载：' + shareState.filename + (r.pickerFailed ? '（原保存位置写入异常，已改为下载）' : '（浏览器默认保存到下载目录）'), r.pickerFailed ? 5000 : 4200);
   }
 }
 
@@ -1034,6 +1038,7 @@ function showToast(msg, duration) {
 }
 
 async function saveBlobToDisk(blob, filename, opts) {
+  if (!blob || blob.size < 100) return {saved: false, empty: true, cancelled: false, name: filename};
   if (window.showSaveFilePicker) {
     try {
       var isCsv = /\.csv$/i.test(filename);
@@ -1046,33 +1051,51 @@ async function saveBlobToDisk(blob, filename, opts) {
       var w = await handle.createWritable();
       await w.write(blob);
       await w.close();
-      return {saved: true, named: true, name: handle.name || filename};
+      var sizeOk = true;
+      try {
+        if (handle.getFile) {
+          var savedFile = await handle.getFile();
+          if (savedFile && savedFile.size !== blob.size) sizeOk = false;
+        }
+      } catch (e2) {}
+      if (sizeOk) return {saved: true, named: true, name: handle.name || filename};
+      opts = opts || {};
+      opts._pickerFailed = true;
     } catch (e) {
       if (e && e.name === 'AbortError') return {saved: false, cancelled: true};
+      opts = opts || {};
+      opts._pickerFailed = true;
     }
   }
   var a = document.createElement('a');
   var url = URL.createObjectURL(blob);
   a.href = url;
   a.download = filename;
+  a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
-  document.body.removeChild(a);
-  setTimeout(function() { URL.revokeObjectURL(url); }, 5000);
-  return {saved: true, named: false, name: filename};
+  // 手机浏览器（华为等）点击后会先弹保存位置选择框，确认后才真正读取 Blob；
+  // 过早移除节点/释放 URL 会导致落盘文件为 0 字节、打开无数据。此处延迟释放至 180 秒。
+  setTimeout(function() { if (a.parentNode) a.parentNode.removeChild(a); }, 2000);
+  setTimeout(function() { URL.revokeObjectURL(url); }, 180000);
+  return {saved: true, named: false, name: filename, pickerFailed: !!(opts && opts._pickerFailed)};
 }
 
 async function doSaveLocal() {
   if (!shareState) return;
   var r = await saveBlobToDisk(shareState.blob, shareState.filename);
   if (r.cancelled) return;
+  if (r.empty) {
+    closeShareDialog();
+    showToast('导出失败：未生成有效数据，请刷新页面后重试', 4600);
+    return;
+  }
   if (r.named) {
     showToast('已保存：' + r.name);
-    closeShareDialog();
   } else {
-    showToast('已开始下载：' + shareState.filename);
-    closeShareDialog();
+    showToast('已开始下载：' + shareState.filename + (r.pickerFailed ? '（原保存位置写入异常，已改为下载）' : ''), r.pickerFailed ? 5000 : 3400);
   }
+  closeShareDialog();
 }
 
 async function doShare(target) {
@@ -1109,6 +1132,11 @@ async function doShare(target) {
   try { await copyText(shareState.summary, true); } catch (e) {}
   var r = await saveBlobToDisk(shareState.blob, shareState.filename);
   if (r.cancelled) return;
+  if (r.empty) {
+    closeShareDialog();
+    showToast('导出失败：未生成有效数据，请刷新页面后重试', 4600);
+    return;
+  }
   closeShareDialog();
   if (isMobileUA()) {
     showOpenAppGuide(appName, r);
