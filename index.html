@@ -147,7 +147,7 @@ tr.row-new-product .status-badge{background:#fecaca;color:#991b1b;border:1px sol
   .header h1{font-size:18px}
   .stat-card .value{font-size:22px}
   .container{padding:8px}
-  td:nth-child(3),th:nth-child(3){width:52px;min-width:52px;max-width:52px;padding-left:0}  /* 工厂代码：左移3字宽 */
+  td:nth-child(2),th:nth-child(2){width:52px;min-width:52px;max-width:52px;padding-left:0}  /* 工厂代码：左移3字宽 */
   td:nth-child(9),th:nth-child(9){width:90px;min-width:90px;max-width:90px;white-space:nowrap}  /* 发货时间 */
 }
 
@@ -317,9 +317,9 @@ tr.row-new-product .status-badge{background:#fecaca;color:#991b1b;border:1px sol
       <table>
         <thead>
           <tr>
-            <th class="sortable" data-sort="主sku" onclick="sortBy('主sku')">主SKU<span class="sort-ind"></span></th>
             <th class="sortable" data-sort="计划编号" onclick="sortBy('计划编号')">计划编号<span class="sort-ind"></span></th>
             <th class="sortable" data-sort="工厂代码" onclick="sortBy('工厂代码')">工厂代码<span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="主sku" onclick="sortBy('主sku')">主SKU<span class="sort-ind"></span></th>
             <th class="sortable" data-sort="店铺SKU" onclick="sortBy('店铺SKU')">店铺SKU<span class="sort-ind"></span></th>
             <th class="sortable" data-sort="箱序" onclick="sortBy('箱序')">箱序<span class="sort-ind"></span></th>
             <th class="sortable" data-sort="包裹数" onclick="sortBy('包裹数')">包裹数<span class="sort-ind"></span></th>
@@ -917,8 +917,8 @@ function buildShareSummary() {
 }
 
 function buildExportPayload() {
-  var cols = ['主sku', '计划编号', '工厂代码', '店铺SKU', '箱序', '包裹数', '总只数', '质检状态', '发货时间', '计划名称'];
-  var labels = ['主SKU', '计划编号', '工厂代码', '店铺SKU', '箱序', '包裹数', '总只数', '质检状态', '发货时间', '计划名称'];
+  var cols = ['计划编号', '工厂代码', '主sku', '店铺SKU', '箱序', '包裹数', '总只数', '质检状态', '发货时间', '计划名称'];
+  var labels = ['计划编号', '工厂代码', '主SKU', '店铺SKU', '箱序', '包裹数', '总只数', '质检状态', '发货时间', '计划名称'];
   var aoa = [labels];
   filteredData.forEach(function(d) {
     aoa.push(cols.map(function(k) {
@@ -933,7 +933,7 @@ function buildExportPayload() {
   var blob, filename;
   if (window.XLSX && XLSX.utils && XLSX.write) {
     var ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws['!cols'] = [{wch:16},{wch:18},{wch:8},{wch:20},{wch:12},{wch:8},{wch:8},{wch:10},{wch:12},{wch:40}];
+    ws['!cols'] = [{wch:18},{wch:8},{wch:16},{wch:20},{wch:12},{wch:8},{wch:8},{wch:10},{wch:12},{wch:40}];
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, '直发质检任务');
     var out = XLSX.write(wb, {bookType: 'xlsx', type: 'array'});
@@ -1231,9 +1231,9 @@ function renderTable() {
     var isNewProduct = isNewProductRow(d);
     var rowClass = isNewProduct ? ' class="row-new-product"' : '';
     return '<tr' + rowClass + '>' +
-      '<td data-label="主SKU">' + esc(d['主sku']) + '</td>' +
       '<td data-label="计划编号">' + esc(d['计划编号']) + '</td>' +
       '<td data-label="工厂代码">' + esc(d['工厂代码']) + '</td>' +
+      '<td data-label="主SKU">' + esc(d['主sku']) + '</td>' +
       '<td data-label="店铺SKU">' + esc(d['店铺SKU']) + '</td>' +
       '<td data-label="箱序">' + esc(d['箱序']) + '</td>' +
       '<td data-label="包裹数">' + (d['包裹数'] !== undefined && d['包裹数'] !== '' ? d['包裹数'] : '') + '</td>' +
